@@ -1,0 +1,2087 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Executive Projektdashboard</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: #333;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /* Header */
+        .dashboard-header {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        .header-left h1 {
+            color: #1e3c72;
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+
+        .header-left p {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .header-right {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            background: #2a5298;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: background 0.3s;
+        }
+
+        button:hover {
+            background: #1e3c72;
+        }
+
+        button.secondary {
+            background: #666;
+        }
+
+        button.secondary:hover {
+            background: #444;
+        }
+
+        button.export {
+            background: #27ae60;
+        }
+
+        button.export:hover {
+            background: #1e8449;
+        }
+
+        button.danger {
+            background: #e74c3c;
+        }
+
+        button.danger:hover {
+            background: #c0392b;
+        }
+
+        /* Tabs */
+        .tabs {
+            display: flex;
+            gap: 5px;
+            margin-bottom: 20px;
+            background: white;
+            padding: 10px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            flex-wrap: wrap;
+        }
+
+        .tab-button {
+            padding: 10px 20px;
+            background: #ecf0f1;
+            border: 2px solid #bdc3c7;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 13px;
+            font-weight: 500;
+        }
+
+        .tab-button.active {
+            background: #2a5298;
+            color: white;
+            border-color: #2a5298;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* Grid Layout */
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .grid-wide {
+            grid-column: 1 / -1;
+        }
+
+        /* Cards */
+        .card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            border-left: 5px solid #2a5298;
+        }
+
+        .card h3 {
+            color: #1e3c72;
+            margin-bottom: 15px;
+            font-size: 16px;
+        }
+
+        .card-metric {
+            font-size: 32px;
+            font-weight: bold;
+            color: #2a5298;
+            margin-bottom: 5px;
+        }
+
+        .card-label {
+            color: #666;
+            font-size: 12px;
+            text-transform: uppercase;
+        }
+
+        .card-status {
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+            display: inline-block;
+            margin-top: 10px;
+        }
+
+        .status-green {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status-yellow {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .status-red {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .status-blue {
+            background: #d1ecf1;
+            color: #0c5460;
+        }
+
+        /* Input Section */
+        .input-section {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+
+        .input-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .input-group label {
+            color: #1e3c72;
+            font-weight: 500;
+            margin-bottom: 5px;
+            font-size: 13px;
+        }
+
+        .input-group input,
+        .input-group textarea,
+        .input-group select {
+            padding: 10px;
+            border: 1px solid #bdc3c7;
+            border-radius: 5px;
+            font-size: 13px;
+            font-family: inherit;
+        }
+
+        .input-group textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .input-group input:focus,
+        .input-group textarea:focus,
+        .input-group select:focus {
+            outline: none;
+            border-color: #2a5298;
+            box-shadow: 0 0 5px rgba(42, 82, 152, 0.3);
+        }
+
+        /* Table */
+        .table-container {
+            overflow-x: auto;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th {
+            background: #2a5298;
+            color: white;
+            padding: 12px;
+            text-align: left;
+            font-weight: 600;
+            font-size: 13px;
+        }
+
+        td {
+            padding: 12px;
+            border-bottom: 1px solid #ecf0f1;
+            font-size: 13px;
+        }
+
+        tr:hover {
+            background: #f5f5f5;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 5px;
+        }
+
+        .action-buttons button {
+            padding: 5px 10px;
+            font-size: 11px;
+        }
+
+        /* Progress Bar */
+        .progress-bar {
+            width: 100%;
+            height: 20px;
+            background: #ecf0f1;
+            border-radius: 10px;
+            overflow: hidden;
+            margin: 10px 0;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #27ae60, #2ecc71);
+            transition: width 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 11px;
+            font-weight: bold;
+        }
+
+        .progress-fill.warning {
+            background: linear-gradient(90deg, #f39c12, #e67e22);
+        }
+
+        .progress-fill.danger {
+            background: linear-gradient(90deg, #e74c3c, #c0392b);
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            max-width: 600px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .modal-header h2 {
+            color: #1e3c72;
+        }
+
+        .close-modal {
+            background: none;
+            border: none;
+            font-size: 28px;
+            cursor: pointer;
+            color: #666;
+            padding: 0;
+        }
+
+        .close-modal:hover {
+            color: #333;
+        }
+
+        /* Charts */
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin-bottom: 20px;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .dashboard-header {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            .header-right {
+                width: 100%;
+                justify-content: flex-start;
+            }
+
+            .grid {
+                grid-template-columns: 1fr;
+            }
+
+            .tabs {
+                flex-direction: column;
+            }
+
+            .tab-button {
+                width: 100%;
+            }
+
+            table {
+                font-size: 11px;
+            }
+
+            td, th {
+                padding: 8px;
+            }
+        }
+
+        /* Status Indicator */
+        .status-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 5px;
+            vertical-align: middle;
+        }
+
+        .status-indicator.online {
+            background: #27ae60;
+            animation: pulse 2s infinite;
+        }
+
+        .status-indicator.warning {
+            background: #f39c12;
+        }
+
+        .status-indicator.offline {
+            background: #e74c3c;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        /* Import/Export */
+        .file-input {
+            display: none;
+        }
+
+        .success-message {
+            background: #d4edda;
+            color: #155724;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 15px;
+            display: none;
+            border-left: 4px solid #27ae60;
+        }
+
+        .success-message.show {
+            display: block;
+        }
+
+        .error-message {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 15px;
+            display: none;
+            border-left: 4px solid #e74c3c;
+        }
+
+        .error-message.show {
+            display: block;
+        }
+
+        /* KPI Dashboard */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .kpi-card {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            border-top: 4px solid #2a5298;
+        }
+
+        .kpi-value {
+            font-size: 28px;
+            font-weight: bold;
+            color: #2a5298;
+            margin-bottom: 5px;
+        }
+
+        .kpi-label {
+            font-size: 12px;
+            color: #666;
+            text-transform: uppercase;
+            font-weight: 500;
+        }
+
+        .kpi-change {
+            font-size: 12px;
+            margin-top: 8px;
+        }
+
+        .kpi-change.positive {
+            color: #27ae60;
+        }
+
+        .kpi-change.negative {
+            color: #e74c3c;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="dashboard-header">
+            <div class="header-left">
+                <h1>📊 Executive Projektdashboard</h1>
+                <p>Projektdaten: <span id="projectLastUpdate">-</span></p>
+            </div>
+            <div class="header-right">
+                <button onclick="exportToJSON()">📥 JSON Export</button>
+                <button class="export" onclick="exportToExcel()">📊 Excel Export</button>
+                <button class="secondary" onclick="openImportModal()">📤 Daten Importieren</button>
+                <button class="danger" onclick="resetDashboard()">🔄 Zurücksetzen</button>
+            </div>
+        </div>
+
+        <!-- Messages -->
+        <div class="success-message" id="successMessage"></div>
+        <div class="error-message" id="errorMessage"></div>
+
+        <!-- Tabs -->
+        <div class="tabs">
+            <button class="tab-button active" onclick="switchTab('overview')">Übersicht</button>
+            <button class="tab-button" onclick="switchTab('project')">Projektdaten</button>
+            <button class="tab-button" onclick="switchTab('offers')">Angebote</button>
+            <button class="tab-button" onclick="switchTab('calculation')">Kalkulation</button>
+            <button class="tab-button" onclick="switchTab('tasks')">Aufgaben</button>
+            <button class="tab-button" onclick="switchTab('tracking')">Tracking</button>
+            <button class="tab-button" onclick="switchTab('status')">Projektstand</button>
+        </div>
+
+        <!-- TAB 1: Overview -->
+        <div id="overview" class="tab-content active">
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <div class="kpi-label">Angebote gesamt</div>
+                    <div class="kpi-value" id="totalOffers">0</div>
+                    <div class="kpi-change positive">Aktualisiert</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">Summe Angebote</div>
+                    <div class="kpi-value" id="totalOfferValue">€ 0</div>
+                    <div class="kpi-change">
+                        <span id="offerTrend">📊 Trend</span>
+                    </div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">Projektbudget</div>
+                    <div class="kpi-value" id="projectBudget">€ 0</div>
+                    <div class="kpi-change" id="budgetStatus">Status: -</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">Auslastung</div>
+                    <div class="kpi-value" id="utilization">0%</div>
+                    <div class="kpi-change" id="utilizationStatus">Normal</div>
+                </div>
+            </div>
+
+            <div class="grid">
+                <div class="card">
+                    <h3>📈 Angebotsstatus</h3>
+                    <div class="chart-container">
+                        <canvas id="offerStatusChart"></canvas>
+                    </div>
+                </div>
+                <div class="card">
+                    <h3>💰 Budget vs. Angebote</h3>
+                    <div class="chart-container">
+                        <canvas id="budgetChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid">
+                <div class="card">
+                    <h3>📅 Projektzeitleiste</h3>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Meilenstein</th>
+                                <th>Datum</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="milestonesTable">
+                            <tr>
+                                <td colspan="3" style="text-align: center; color: #999;">Keine Meilensteine erfasst</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 2: Project Data -->
+        <div id="project" class="tab-content">
+            <div class="input-section">
+                <h3 style="margin-bottom: 20px; color: #1e3c72;">📋 Projektdaten</h3>
+                <div class="input-grid">
+                    <div class="input-group">
+                        <label>Projektname *</label>
+                        <input type="text" id="projectName" placeholder="z.B. Bürogebäude Sanierung">
+                    </div>
+                    <div class="input-group">
+                        <label>Projektnummer *</label>
+                        <input type="text" id="projectNumber" placeholder="z.B. PROJ-2024-001">
+                    </div>
+                    <div class="input-group">
+                        <label>Projektmanager</label>
+                        <input type="text" id="projectManager" placeholder="Name des PMs">
+                    </div>
+                    <div class="input-group">
+                        <label>Auftraggeber</label>
+                        <input type="text" id="client" placeholder="Name des Auftraggebers">
+                    </div>
+                </div>
+
+                <div class="input-grid">
+                    <div class="input-group">
+                        <label>Startdatum</label>
+                        <input type="date" id="startDate">
+                    </div>
+                    <div class="input-group">
+                        <label>Enddatum (geplant)</label>
+                        <input type="date" id="endDate">
+                    </div>
+                    <div class="input-group">
+                        <label>Projektbudget (€)</label>
+                        <input type="number" id="budget" placeholder="0.00">
+                    </div>
+                    <div class="input-group">
+                        <label>Projektstatus</label>
+                        <select id="projectStatus">
+                            <option value="Initialisierung">Initialisierung</option>
+                            <option value="Planung">Planung</option>
+                            <option value="Ausschreibung">Ausschreibung</option>
+                            <option value="Ausführung">Ausführung</option>
+                            <option value="Abschluss">Abschluss</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="input-group">
+                    <label>Projektbeschreibung</label>
+                    <textarea id="projectDescription" placeholder="Kurze Beschreibung des Projekts..."></textarea>
+                </div>
+
+                <button style="margin-top: 15px;" onclick="saveProjectData()">💾 Projektdaten Speichern</button>
+            </div>
+        </div>
+
+        <!-- TAB 3: Offers -->
+        <div id="offers" class="tab-content">
+            <div class="input-section">
+                <h3 style="margin-bottom: 20px; color: #1e3c72;">➕ Neue Anfrage / Angebot</h3>
+                <div class="input-grid">
+                    <div class="input-group">
+                        <label>Angebotsreferenz</label>
+                        <input type="text" id="offerRef" placeholder="ANG-2024-001">
+                    </div>
+                    <div class="input-group">
+                        <label>Lieferant / Auftragnehmer</label>
+                        <input type="text" id="offerVendor" placeholder="Name">
+                    </div>
+                    <div class="input-group">
+                        <label>Kategorie</label>
+                        <select id="offerCategory">
+                            <option value="Materialien">Materialien</option>
+                            <option value="Dienstleistungen">Dienstleistungen</option>
+                            <option value="Subunternehmen">Subunternehmen</option>
+                            <option value="Fremdkosten">Fremdkosten</option>
+                        </select>
+                    </div>
+                    <div class="input-group">
+                        <label>Angebotswert (€)</label>
+                        <input type="number" id="offerValue" placeholder="0.00">
+                    </div>
+                </div>
+
+                <div class="input-grid">
+                    <div class="input-group">
+                        <label>Anfragedatum</label>
+                        <input type="date" id="offerRequestDate">
+                    </div>
+                    <div class="input-group">
+                        <label>Angebotserhalt</label>
+                        <input type="date" id="offerDate">
+                    </div>
+                    <div class="input-group">
+                        <label>Status</label>
+                        <select id="offerStatus">
+                            <option value="Anfrage">Anfrage</option>
+                            <option value="Angebot erhalten">Angebot erhalten</option>
+                            <option value="Bearbeitung">Bearbeitung</option>
+                            <option value="Genehmigt">Genehmigt</option>
+                            <option value="Beauftragt">Beauftragt</option>
+                            <option value="Abgelehnt">Abgelehnt</option>
+                        </select>
+                    </div>
+                    <div class="input-group">
+                        <label>Priorität</label>
+                        <select id="offerPriority">
+                            <option value="Niedrig">Niedrig</option>
+                            <option value="Mittel">Mittel</option>
+                            <option value="Hoch">Hoch</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="input-group">
+                    <label>Bemerkungen</label>
+                    <textarea id="offerNotes" placeholder="Zusätzliche Informationen..."></textarea>
+                </div>
+
+                <button style="margin-top: 15px;" onclick="addOffer()">➕ Angebot hinzufügen</button>
+            </div>
+
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Referenz</th>
+                            <th>Lieferant</th>
+                            <th>Kategorie</th>
+                            <th>Wert (€)</th>
+                            <th>Status</th>
+                            <th>Priorität</th>
+                            <th>Datum</th>
+                            <th>Aktionen</th>
+                        </tr>
+                    </thead>
+                    <tbody id="offersTable">
+                        <tr>
+                            <td colspan="8" style="text-align: center; color: #999;">Keine Angebote erfasst</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- TAB 4: Calculation -->
+        <div id="calculation" class="tab-content">
+            <div class="grid">
+                <div class="card">
+                    <h3>💰 Kostenaufschlüsselung</h3>
+                    <div class="chart-container">
+                        <canvas id="costBreakdownChart"></canvas>
+                    </div>
+                </div>
+                <div class="card">
+                    <h3>📊 Budget-Auslastung</h3>
+                    <table style="width: 100%; margin-top: 10px;">
+                        <tbody id="budgetDetailsTable">
+                            <tr>
+                                <td style="border: none;">Budget gesamt</td>
+                                <td style="border: none; text-align: right; font-weight: bold;">€ <span id="budgetTotal">0</span></td>
+                            </tr>
+                            <tr>
+                                <td style="border: none;">Angebote gesamt</td>
+                                <td style="border: none; text-align: right; font-weight: bold;">€ <span id="offersTotal">0</span></td>
+                            </tr>
+                            <tr>
+                                <td style="border: none;">Verfügbar</td>
+                                <td style="border: none; text-align: right; font-weight: bold; color: #27ae60;">€ <span id="budgetAvailable">0</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <div class="progress-bar" style="margin-top: 20px;">
+                        <div class="progress-fill" id="budgetProgressBar" style="width: 0%;">0%</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="input-section">
+                <h3 style="margin-bottom: 20px; color: #1e3c72;">➕ Kalkulationsposten</h3>
+                <div class="input-grid">
+                    <div class="input-group">
+                        <label>Position / Komponente</label>
+                        <input type="text" id="calcPosition" placeholder="z.B. Fundament, Rohbau">
+                    </div>
+                    <div class="input-group">
+                        <label>Einheit</label>
+                        <select id="calcUnit">
+                            <option value="Menge">Menge</option>
+                            <option value="m²">m²</option>
+                            <option value="m³">m³</option>
+                            <option value="Stunden">Stunden</option>
+                            <option value="Tage">Tage</option>
+                            <option value="Pauschal">Pauschal</option>
+                        </select>
+                    </div>
+                    <div class="input-group">
+                        <label>Menge</label>
+                        <input type="number" id="calcQuantity" placeholder="0.00">
+                    </div>
+                    <div class="input-group">
+                        <label>Einheitspreis (€)</label>
+                        <input type="number" id="calcPrice" placeholder="0.00">
+                    </div>
+                </div>
+
+                <div class="input-grid">
+                    <div class="input-group">
+                        <label>Gesamtbetrag (€)</label>
+                        <input type="number" id="calcTotal" readonly placeholder="wird berechnet">
+                    </div>
+                    <div class="input-group">
+                        <label>Materialkosten (€)</label>
+                        <input type="number" id="calcMaterial" placeholder="0.00">
+                    </div>
+                    <div class="input-group">
+                        <label>Arbeitskosten (€)</label>
+                        <input type="number" id="calcLabor" placeholder="0.00">
+                    </div>
+                    <div class="input-group">
+                        <label>Sonstige Kosten (€)</label>
+                        <input type="number" id="calcOther" placeholder="0.00">
+                    </div>
+                </div>
+
+                <div class="input-group">
+                    <label>Bemerkungen</label>
+                    <textarea id="calcNotes" placeholder="Kalkulationsnotizen..."></textarea>
+                </div>
+
+                <button style="margin-top: 15px;" onclick="addCalculation()">➕ Position hinzufügen</button>
+            </div>
+
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Position</th>
+                            <th>Einheit</th>
+                            <th>Menge</th>
+                            <th>Preis</th>
+                            <th>Material</th>
+                            <th>Arbeit</th>
+                            <th>Summe (€)</th>
+                            <th>Aktionen</th>
+                        </tr>
+                    </thead>
+                    <tbody id="calculationTable">
+                        <tr>
+                            <td colspan="8" style="text-align: center; color: #999;">Keine Kalkulationspositionen erfasst</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- TAB 5: Tasks -->
+        <div id="tasks" class="tab-content">
+            <div class="input-section">
+                <h3 style="margin-bottom: 20px; color: #1e3c72;">➕ Neue Aufgabe</h3>
+                <div class="input-grid">
+                    <div class="input-group">
+                        <label>Aufgabentitel *</label>
+                        <input type="text" id="taskTitle" placeholder="z.B. Angebote einholen">
+                    </div>
+                    <div class="input-group">
+                        <label>Verantwortlich</label>
+                        <input type="text" id="taskOwner" placeholder="Name">
+                    </div>
+                    <div class="input-group">
+                        <label>Fälligkeitsdatum</label>
+                        <input type="date" id="taskDueDate">
+                    </div>
+                    <div class="input-group">
+                        <label>Priorität</label>
+                        <select id="taskPriority">
+                            <option value="Niedrig">Niedrig</option>
+                            <option value="Mittel">Mittel</option>
+                            <option value="Hoch">Hoch</option>
+                            <option value="Kritisch">Kritisch</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="input-grid">
+                    <div class="input-group">
+                        <label>Status</label>
+                        <select id="taskStatus">
+                            <option value="Offen">Offen</option>
+                            <option value="In Bearbeitung">In Bearbeitung</option>
+                            <option value="Zur Überprüfung">Zur Überprüfung</option>
+                            <option value="Abgeschlossen">Abgeschlossen</option>
+                        </select>
+                    </div>
+                    <div class="input-group">
+                        <label>Fortschritt (%)</label>
+                        <input type="number" id="taskProgress" min="0" max="100" placeholder="0">
+                    </div>
+                    <div class="input-group">
+                        <label>Kategorie</label>
+                        <select id="taskCategory">
+                            <option value="Planung">Planung</option>
+                            <option value="Ausschreibung">Ausschreibung</option>
+                            <option value="Kalkulation">Kalkulation</option>
+                            <option value="Genehmigung">Genehmigung</option>
+                            <option value="Ausführung">Ausführung</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="input-group">
+                    <label>Beschreibung</label>
+                    <textarea id="taskDescription" placeholder="Aufgabenbeschreibung..."></textarea>
+                </div>
+
+                <button style="margin-top: 15px;" onclick="addTask()">➕ Aufgabe hinzufügen</button>
+            </div>
+
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Aufgabe</th>
+                            <th>Verantwortlich</th>
+                            <th>Kategorie</th>
+                            <th>Priorität</th>
+                            <th>Status</th>
+                            <th>Fortschritt</th>
+                            <th>Fällig</th>
+                            <th>Aktionen</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tasksTable">
+                        <tr>
+                            <td colspan="8" style="text-align: center; color: #999;">Keine Aufgaben erfasst</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- TAB 6: Tracking -->
+        <div id="tracking" class="tab-content">
+            <div class="grid">
+                <div class="card">
+                    <h3>📈 Projektfortschritt</h3>
+                    <div class="chart-container">
+                        <canvas id="progressChart"></canvas>
+                    </div>
+                </div>
+                <div class="card">
+                    <h3>⏱️ Zeiterfassung</h3>
+                    <div class="chart-container">
+                        <canvas id="timelineChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <div class="input-section">
+                <h3 style="margin-bottom: 20px; color: #1e3c72;">📌 Tracking-Eintrag</h3>
+                <div class="input-grid">
+                    <div class="input-group">
+                        <label>Datum</label>
+                        <input type="date" id="trackDate">
+                    </div>
+                    <div class="input-group">
+                        <label>Kategorie</label>
+                        <select id="trackCategory">
+                            <option value="Angebot">Angebot</option>
+                            <option value="Freigabe">Freigabe</option>
+                            <option value="Verzögerung">Verzögerung</option>
+                            <option value="Kosten">Kosten</option>
+                            <option value="Risiko">Risiko</option>
+                        </select>
+                    </div>
+                    <div class="input-group">
+                        <label>Status</label>
+                        <select id="trackStatus">
+                            <option value="Grün">✓ Grün - Im Plan</option>
+                            <option value="Gelb">⚠ Gelb - Warnung</option>
+                            <option value="Rot">✗ Rot - Problematisch</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="input-group">
+                    <label>Notiz / Änderung</label>
+                    <textarea id="trackNote" placeholder="Was hat sich geändert?"></textarea>
+                </div>
+
+                <button style="margin-top: 15px;" onclick="addTracking()">📌 Tracking-Eintrag speichern</button>
+            </div>
+
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Datum</th>
+                            <th>Kategorie</th>
+                            <th>Status</th>
+                            <th>Notiz</th>
+                            <th>Aktionen</th>
+                        </tr>
+                    </thead>
+                    <tbody id="trackingTable">
+                        <tr>
+                            <td colspan="5" style="text-align: center; color: #999;">Keine Tracking-Einträge erfasst</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- TAB 7: Project Status -->
+        <div id="status" class="tab-content">
+            <div class="grid">
+                <div class="card">
+                    <h3>📊 Gesamtstatus</h3>
+                    <table style="width: 100%; margin-top: 15px;">
+                        <tbody>
+                            <tr>
+                                <td style="border: none; padding: 8px 0;">Projektname:</td>
+                                <td style="border: none; padding: 8px 0; text-align: right; font-weight: bold;" id="statusProjectName">-</td>
+                            </tr>
+                            <tr>
+                                <td style="border: none; padding: 8px 0;">Projektnummer:</td>
+                                <td style="border: none; padding: 8px 0; text-align: right; font-weight: bold;" id="statusProjectNumber">-</td>
+                            </tr>
+                            <tr>
+                                <td style="border: none; padding: 8px 0;">Status:</td>
+                                <td style="border: none; padding: 8px 0; text-align: right;" id="statusProjectStatus">-</td>
+                            </tr>
+                            <tr>
+                                <td style="border: none; padding: 8px 0;">Startdatum:</td>
+                                <td style="border: none; padding: 8px 0; text-align: right;" id="statusStartDate">-</td>
+                            </tr>
+                            <tr>
+                                <td style="border: none; padding: 8px 0;">Enddatum (geplant):</td>
+                                <td style="border: none; padding: 8px 0; text-align: right;" id="statusEndDate">-</td>
+                            </tr>
+                            <tr>
+                                <td style="border: none; padding: 8px 0;">Laufzeit:</td>
+                                <td style="border: none; padding: 8px 0; text-align: right;" id="statusDuration">-</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="card">
+                    <h3>💼 Team & Kontakt</h3>
+                    <table style="width: 100%; margin-top: 15px;">
+                        <tbody>
+                            <tr>
+                                <td style="border: none; padding: 8px 0;">Projektmanager:</td>
+                                <td style="border: none; padding: 8px 0; text-align: right; font-weight: bold;" id="statusPM">-</td>
+                            </tr>
+                            <tr>
+                                <td style="border: none; padding: 8px 0;">Auftraggeber:</td>
+                                <td style="border: none; padding: 8px 0; text-align: right; font-weight: bold;" id="statusClient">-</td>
+                            </tr>
+                            <tr>
+                                <td style="border: none; padding: 8px 0;">Zuletzt aktualisiert:</td>
+                                <td style="border: none; padding: 8px 0; text-align: right;" id="statusLastUpdate">-</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="grid grid-wide">
+                <div class="card">
+                    <h3>🎯 KPI Summary</h3>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px; margin-top: 15px;">
+                        <div style="text-align: center; padding: 10px; background: #f5f5f5; border-radius: 5px;">
+                            <div style="font-size: 20px; font-weight: bold; color: #2a5298;" id="kpiOffers">0</div>
+                            <div style="font-size: 12px; color: #666; margin-top: 5px;">Angebote eingeplant</div>
+                        </div>
+                        <div style="text-align: center; padding: 10px; background: #f5f5f5; border-radius: 5px;">
+                            <div style="font-size: 20px; font-weight: bold; color: #27ae60;" id="kpiApproved">0</div>
+                            <div style="font-size: 12px; color: #666; margin-top: 5px;">Angebote genehmigt</div>
+                        </div>
+                        <div style="text-align: center; padding: 10px; background: #f5f5f5; border-radius: 5px;">
+                            <div style="font-size: 20px; font-weight: bold; color: #e74c3c;" id="kpiPending">0</div>
+                            <div style="font-size: 12px; color: #666; margin-top: 5px;">Angebote ausstehend</div>
+                        </div>
+                        <div style="text-align: center; padding: 10px; background: #f5f5f5; border-radius: 5px;">
+                            <div style="font-size: 20px; font-weight: bold; color: #f39c12;" id="kpiTasks">0</div>
+                            <div style="font-size: 12px; color: #666; margin-top: 5px;">Aufgaben offen</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-wide">
+                <div class="card">
+                    <h3>📝 Statusbericht generieren</h3>
+                    <p style="color: #666; margin-bottom: 15px;">Generieren Sie einen Projektstatusbericht für Stakeholder und Dokumentation.</p>
+                    <button onclick="generateStatusReport()">📄 Statusbericht generieren</button>
+                    <button class="secondary" style="margin-left: 10px;" onclick="printDashboard()">🖨️ Dashboard drucken</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Import Modal -->
+    <div id="importModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Projektdaten importieren</h2>
+                <button class="close-modal" onclick="closeImportModal()">×</button>
+            </div>
+            <div class="input-group">
+                <label>JSON-Datei oder Daten einfügen:</label>
+                <textarea id="importData" style="min-height: 200px; font-family: monospace;" placeholder='{"projectData": {...}, "offers": [...]}...'></textarea>
+            </div>
+            <div style="margin-top: 20px; display: flex; gap: 10px;">
+                <button onclick="importJSON()">📥 Daten importieren</button>
+                <button class="secondary" onclick="closeImportModal()">❌ Abbrechen</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hidden file input for import -->
+    <input type="file" id="fileInput" accept=".json" style="display: none;" onchange="handleFileImport()">
+
+    <script>
+        // ==================== DATA STRUCTURE ====================
+        let dashboardData = {
+            projectData: {
+                projectName: '',
+                projectNumber: '',
+                projectManager: '',
+                client: '',
+                startDate: '',
+                endDate: '',
+                budget: 0,
+                projectStatus: 'Initialisierung',
+                projectDescription: '',
+                lastUpdate: new Date().toISOString()
+            },
+            offers: [],
+            calculations: [],
+            tasks: [],
+            tracking: [],
+            milestones: []
+        };
+
+        // ==================== INITIALIZATION ====================
+        document.addEventListener('DOMContentLoaded', function() {
+            loadDataFromLocalStorage();
+            updateAllDisplays();
+            initializeCharts();
+            setTodayDate();
+        });
+
+        // ==================== LOCAL STORAGE ====================
+        function saveToLocalStorage() {
+            localStorage.setItem('dashboardData', JSON.stringify(dashboardData));
+            document.getElementById('projectLastUpdate').textContent = new Date().toLocaleDateString('de-DE');
+        }
+
+        function loadDataFromLocalStorage() {
+            const saved = localStorage.getItem('dashboardData');
+            if (saved) {
+                try {
+                    dashboardData = JSON.parse(saved);
+                } catch (e) {
+                    console.error('Fehler beim Laden der Daten:', e);
+                }
+            }
+        }
+
+        // ==================== TAB SWITCHING ====================
+        function switchTab(tabName) {
+            // Hide all tabs
+            const tabs = document.querySelectorAll('.tab-content');
+            tabs.forEach(tab => tab.classList.remove('active'));
+
+            // Remove active class from buttons
+            const buttons = document.querySelectorAll('.tab-button');
+            buttons.forEach(btn => btn.classList.remove('active'));
+
+            // Show selected tab
+            document.getElementById(tabName).classList.add('active');
+
+            // Add active class to button
+            event.target.classList.add('active');
+
+            // Update displays for specific tabs
+            if (tabName === 'overview') updateOverviewTab();
+            if (tabName === 'tracking') updateTrackingTab();
+            if (tabName === 'status') updateStatusTab();
+        }
+
+        // ==================== PROJECT DATA ====================
+        function saveProjectData() {
+            dashboardData.projectData = {
+                projectName: document.getElementById('projectName').value,
+                projectNumber: document.getElementById('projectNumber').value,
+                projectManager: document.getElementById('projectManager').value,
+                client: document.getElementById('client').value,
+                startDate: document.getElementById('startDate').value,
+                endDate: document.getElementById('endDate').value,
+                budget: parseFloat(document.getElementById('budget').value) || 0,
+                projectStatus: document.getElementById('projectStatus').value,
+                projectDescription: document.getElementById('projectDescription').value,
+                lastUpdate: new Date().toISOString()
+            };
+            saveToLocalStorage();
+            showSuccess('Projektdaten gespeichert!');
+            updateAllDisplays();
+        }
+
+        // ==================== OFFERS ====================
+        function addOffer() {
+            const offer = {
+                id: Date.now(),
+                reference: document.getElementById('offerRef').value || 'ANG-' + Date.now(),
+                vendor: document.getElementById('offerVendor').value,
+                category: document.getElementById('offerCategory').value,
+                value: parseFloat(document.getElementById('offerValue').value) || 0,
+                requestDate: document.getElementById('offerRequestDate').value,
+                offerDate: document.getElementById('offerDate').value,
+                status: document.getElementById('offerStatus').value,
+                priority: document.getElementById('offerPriority').value,
+                notes: document.getElementById('offerNotes').value,
+                addedDate: new Date().toISOString()
+            };
+
+            if (!offer.vendor) {
+                showError('Bitte Lieferant/Auftragnehmer eingeben!');
+                return;
+            }
+
+            dashboardData.offers.push(offer);
+            saveToLocalStorage();
+            clearOfferForm();
+            updateOffersTable();
+            updateAllDisplays();
+            showSuccess('Angebot hinzugefügt!');
+        }
+
+        function deleteOffer(id) {
+            dashboardData.offers = dashboardData.offers.filter(o => o.id !== id);
+            saveToLocalStorage();
+            updateOffersTable();
+            updateAllDisplays();
+            showSuccess('Angebot gelöscht!');
+        }
+
+        function clearOfferForm() {
+            document.getElementById('offerRef').value = '';
+            document.getElementById('offerVendor').value = '';
+            document.getElementById('offerValue').value = '';
+            document.getElementById('offerRequestDate').value = '';
+            document.getElementById('offerDate').value = '';
+            document.getElementById('offerStatus').value = 'Anfrage';
+            document.getElementById('offerPriority').value = 'Mittel';
+            document.getElementById('offerNotes').value = '';
+        }
+
+        function updateOffersTable() {
+            const table = document.getElementById('offersTable');
+            if (dashboardData.offers.length === 0) {
+                table.innerHTML = '<tr><td colspan="8" style="text-align: center; color: #999;">Keine Angebote erfasst</td></tr>';
+                return;
+            }
+
+            table.innerHTML = dashboardData.offers.map(offer => `
+                <tr>
+                    <td>${offer.reference}</td>
+                    <td>${offer.vendor}</td>
+                    <td>${offer.category}</td>
+                    <td>€ ${offer.value.toLocaleString('de-DE', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
+                    <td><span class="card-status ${getStatusClass(offer.status)}">${offer.status}</span></td>
+                    <td>${offer.priority}</td>
+                    <td>${offer.offerDate ? new Date(offer.offerDate).toLocaleDateString('de-DE') : '-'}</td>
+                    <td>
+                        <div class="action-buttons">
+                            <button onclick="editOffer(${offer.id})">✏️ Bearbeiten</button>
+                            <button class="danger" onclick="deleteOffer(${offer.id})">🗑️ Löschen</button>
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function getStatusClass(status) {
+            switch (status) {
+                case 'Beauftragt':
+                case 'Genehmigt':
+                    return 'status-green';
+                case 'Bearbeitung':
+                case 'Angebot erhalten':
+                    return 'status-blue';
+                case 'Anfrage':
+                    return 'status-yellow';
+                case 'Abgelehnt':
+                    return 'status-red';
+                default:
+                    return 'status-blue';
+            }
+        }
+
+        // ==================== CALCULATIONS ====================
+        function addCalculation() {
+            const quantity = parseFloat(document.getElementById('calcQuantity').value) || 0;
+            const price = parseFloat(document.getElementById('calcPrice').value) || 0;
+            const material = parseFloat(document.getElementById('calcMaterial').value) || 0;
+            const labor = parseFloat(document.getElementById('calcLabor').value) || 0;
+            const other = parseFloat(document.getElementById('calcOther').value) || 0;
+            const total = (quantity * price) || (material + labor + other);
+
+            const calculation = {
+                id: Date.now(),
+                position: document.getElementById('calcPosition').value,
+                unit: document.getElementById('calcUnit').value,
+                quantity: quantity,
+                price: price,
+                material: material,
+                labor: labor,
+                other: other,
+                total: total,
+                notes: document.getElementById('calcNotes').value,
+                addedDate: new Date().toISOString()
+            };
+
+            if (!calculation.position) {
+                showError('Bitte Position eingeben!');
+                return;
+            }
+
+            dashboardData.calculations.push(calculation);
+            saveToLocalStorage();
+            clearCalculationForm();
+            updateCalculationTable();
+            updateAllDisplays();
+            showSuccess('Kalkulationsposition hinzugefügt!');
+        }
+
+        function deleteCalculation(id) {
+            dashboardData.calculations = dashboardData.calculations.filter(c => c.id !== id);
+            saveToLocalStorage();
+            updateCalculationTable();
+            updateAllDisplays();
+            showSuccess('Position gelöscht!');
+        }
+
+        function clearCalculationForm() {
+            document.getElementById('calcPosition').value = '';
+            document.getElementById('calcUnit').value = 'Menge';
+            document.getElementById('calcQuantity').value = '';
+            document.getElementById('calcPrice').value = '';
+            document.getElementById('calcMaterial').value = '';
+            document.getElementById('calcLabor').value = '';
+            document.getElementById('calcOther').value = '';
+            document.getElementById('calcTotal').value = '';
+            document.getElementById('calcNotes').value = '';
+        }
+
+        function updateCalculationTable() {
+            const table = document.getElementById('calculationTable');
+            if (dashboardData.calculations.length === 0) {
+                table.innerHTML = '<tr><td colspan="8" style="text-align: center; color: #999;">Keine Kalkulationspositionen erfasst</td></tr>';
+                return;
+            }
+
+            table.innerHTML = dashboardData.calculations.map(calc => `
+                <tr>
+                    <td>${calc.position}</td>
+                    <td>${calc.unit}</td>
+                    <td>${calc.quantity}</td>
+                    <td>€ ${calc.price.toLocaleString('de-DE', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
+                    <td>€ ${calc.material.toLocaleString('de-DE', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
+                    <td>€ ${calc.labor.toLocaleString('de-DE', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
+                    <td><strong>€ ${calc.total.toLocaleString('de-DE', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</strong></td>
+                    <td>
+                        <div class="action-buttons">
+                            <button class="danger" onclick="deleteCalculation(${calc.id})">🗑️</button>
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        // ==================== TASKS ====================
+        function addTask() {
+            const task = {
+                id: Date.now(),
+                title: document.getElementById('taskTitle').value,
+                owner: document.getElementById('taskOwner').value,
+                dueDate: document.getElementById('taskDueDate').value,
+                priority: document.getElementById('taskPriority').value,
+                status: document.getElementById('taskStatus').value,
+                progress: parseInt(document.getElementById('taskProgress').value) || 0,
+                category: document.getElementById('taskCategory').value,
+                description: document.getElementById('taskDescription').value,
+                addedDate: new Date().toISOString()
+            };
+
+            if (!task.title) {
+                showError('Bitte Aufgabentitel eingeben!');
+                return;
+            }
+
+            dashboardData.tasks.push(task);
+            saveToLocalStorage();
+            clearTaskForm();
+            updateTasksTable();
+            updateAllDisplays();
+            showSuccess('Aufgabe hinzugefügt!');
+        }
+
+        function deleteTask(id) {
+            dashboardData.tasks = dashboardData.tasks.filter(t => t.id !== id);
+            saveToLocalStorage();
+            updateTasksTable();
+            updateAllDisplays();
+            showSuccess('Aufgabe gelöscht!');
+        }
+
+        function clearTaskForm() {
+            document.getElementById('taskTitle').value = '';
+            document.getElementById('taskOwner').value = '';
+            document.getElementById('taskDueDate').value = '';
+            document.getElementById('taskPriority').value = 'Mittel';
+            document.getElementById('taskStatus').value = 'Offen';
+            document.getElementById('taskProgress').value = '0';
+            document.getElementById('taskCategory').value = 'Planung';
+            document.getElementById('taskDescription').value = '';
+        }
+
+        function updateTasksTable() {
+            const table = document.getElementById('tasksTable');
+            if (dashboardData.tasks.length === 0) {
+                table.innerHTML = '<tr><td colspan="8" style="text-align: center; color: #999;">Keine Aufgaben erfasst</td></tr>';
+                return;
+            }
+
+            table.innerHTML = dashboardData.tasks.map(task => `
+                <tr>
+                    <td>${task.title}</td>
+                    <td>${task.owner || '-'}</td>
+                    <td>${task.category}</td>
+                    <td><span class="card-status" style="background: ${task.priority === 'Kritisch' ? '#f8d7da' : task.priority === 'Hoch' ? '#fff3cd' : '#d1ecf1'}; color: inherit;">${task.priority}</span></td>
+                    <td><span class="card-status ${getStatusClass(task.status)}">${task.status}</span></td>
+                    <td>
+                        <div class="progress-bar" style="margin: 0;">
+                            <div class="progress-fill" style="width: ${task.progress}%; background: ${task.progress < 50 ? '#e74c3c' : task.progress < 100 ? '#f39c12' : '#27ae60'};">${task.progress}%</div>
+                        </div>
+                    </td>
+                    <td>${task.dueDate ? new Date(task.dueDate).toLocaleDateString('de-DE') : '-'}</td>
+                    <td>
+                        <div class="action-buttons">
+                            <button onclick="editTask(${task.id})">✏️</button>
+                            <button class="danger" onclick="deleteTask(${task.id})">🗑️</button>
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        // ==================== TRACKING ====================
+        function addTracking() {
+            const tracking = {
+                id: Date.now(),
+                date: document.getElementById('trackDate').value || new Date().toISOString().split('T')[0],
+                category: document.getElementById('trackCategory').value,
+                status: document.getElementById('trackStatus').value,
+                note: document.getElementById('trackNote').value,
+                timestamp: new Date().toISOString()
+            };
+
+            dashboardData.tracking.push(tracking);
+            saveToLocalStorage();
+            clearTrackingForm();
+            updateTrackingTable();
+            updateAllDisplays();
+            showSuccess('Tracking-Eintrag gespeichert!');
+        }
+
+        function deleteTracking(id) {
+            dashboardData.tracking = dashboardData.tracking.filter(t => t.id !== id);
+            saveToLocalStorage();
+            updateTrackingTable();
+            updateAllDisplays();
+        }
+
+        function clearTrackingForm() {
+            document.getElementById('trackDate').value = '';
+            document.getElementById('trackCategory').value = 'Angebot';
+            document.getElementById('trackStatus').value = 'Grün';
+            document.getElementById('trackNote').value = '';
+        }
+
+        function updateTrackingTable() {
+            const table = document.getElementById('trackingTable');
+            if (dashboardData.tracking.length === 0) {
+                table.innerHTML = '<tr><td colspan="5" style="text-align: center; color: #999;">Keine Tracking-Einträge erfasst</td></tr>';
+                return;
+            }
+
+            table.innerHTML = dashboardData.tracking.sort((a, b) => new Date(b.date) - new Date(a.date)).map(track => {
+                let statusClass = 'status-blue';
+                let statusEmoji = '○';
+                if (track.status === 'Grün') { statusClass = 'status-green'; statusEmoji = '✓'; }
+                if (track.status === 'Gelb') { statusClass = 'status-yellow'; statusEmoji = '⚠'; }
+                if (track.status === 'Rot') { statusClass = 'status-red'; statusEmoji = '✗'; }
+
+                return `
+                    <tr>
+                        <td>${new Date(track.date).toLocaleDateString('de-DE')}</td>
+                        <td>${track.category}</td>
+                        <td><span class="card-status ${statusClass}">${statusEmoji} ${track.status}</span></td>
+                        <td>${track.note || '-'}</td>
+                        <td><button class="danger" style="padding: 5px 10px; font-size: 11px;" onclick="deleteTracking(${track.id})">🗑️</button></td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // ==================== DISPLAYS ====================
+        function updateAllDisplays() {
+            updateProjectDataDisplay();
+            updateOffersTable();
+            updateCalculationTable();
+            updateTasksTable();
+            updateTrackingTable();
+            updateKPIs();
+            updateBudgetDisplay();
+        }
+
+        function updateProjectDataDisplay() {
+            const pd = dashboardData.projectData;
+            document.getElementById('projectName').value = pd.projectName;
+            document.getElementById('projectNumber').value = pd.projectNumber;
+            document.getElementById('projectManager').value = pd.projectManager;
+            document.getElementById('client').value = pd.client;
+            document.getElementById('startDate').value = pd.startDate;
+            document.getElementById('endDate').value = pd.endDate;
+            document.getElementById('budget').value = pd.budget || '';
+            document.getElementById('projectStatus').value = pd.projectStatus;
+            document.getElementById('projectDescription').value = pd.projectDescription;
+        }
+
+        function updateOverviewTab() {
+            updateMilestonesTable();
+            updateCharts();
+        }
+
+        function updateStatusTab() {
+            const pd = dashboardData.projectData;
+            document.getElementById('statusProjectName').textContent = pd.projectName || '-';
+            document.getElementById('statusProjectNumber').textContent = pd.projectNumber || '-';
+            document.getElementById('statusProjectStatus').textContent = pd.projectStatus || '-';
+            document.getElementById('statusStartDate').textContent = pd.startDate ? new Date(pd.startDate).toLocaleDateString('de-DE') : '-';
+            document.getElementById('statusEndDate').textContent = pd.endDate ? new Date(pd.endDate).toLocaleDateString('de-DE') : '-';
+            document.getElementById('statusPM').textContent = pd.projectManager || '-';
+            document.getElementById('statusClient').textContent = pd.client || '-';
+            document.getElementById('statusLastUpdate').textContent = pd.lastUpdate ? new Date(pd.lastUpdate).toLocaleDateString('de-DE') : '-';
+
+            // Duration
+            if (pd.startDate && pd.endDate) {
+                const start = new Date(pd.startDate);
+                const end = new Date(pd.endDate);
+                const duration = Math.ceil((end - start) / (1000 * 60 * 60 * 24));
+                document.getElementById('statusDuration').textContent = duration + ' Tage';
+            }
+        }
+
+        function updateTrackingTab() {
+            updateTrackingTable();
+        }
+
+        function updateKPIs() {
+            const totalOffers = dashboardData.offers.length;
+            const totalValue = dashboardData.offers.reduce((sum, o) => sum + o.value, 0);
+            const budget = dashboardData.projectData.budget;
+            const utilization = budget > 0 ? Math.round((totalValue / budget) * 100) : 0;
+
+            const approved = dashboardData.offers.filter(o => o.status === 'Genehmigt' || o.status === 'Beauftragt').length;
+            const pending = dashboardData.offers.filter(o => o.status === 'Anfrage' || o.status === 'Angebot erhalten').length;
+            const openTasks = dashboardData.tasks.filter(t => t.status !== 'Abgeschlossen').length;
+
+            document.getElementById('totalOffers').textContent = totalOffers;
+            document.getElementById('totalOfferValue').textContent = '€ ' + totalValue.toLocaleString('de-DE', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+            document.getElementById('projectBudget').textContent = '€ ' + budget.toLocaleString('de-DE', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+            document.getElementById('utilization').textContent = utilization + '%';
+
+            // KPI Cards
+            document.getElementById('kpiOffers').textContent = totalOffers;
+            document.getElementById('kpiApproved').textContent = approved;
+            document.getElementById('kpiPending').textContent = pending;
+            document.getElementById('kpiTasks').textContent = openTasks;
+
+            // Status indicators
+            let budgetStatus = 'Optimal';
+            let budgetClass = 'positive';
+            if (utilization > 90) {
+                budgetStatus = 'Warnung: >90%';
+                budgetClass = 'negative';
+            } else if (utilization > 75) {
+                budgetStatus = 'Erhöht: >75%';
+                budgetClass = 'negative';
+            }
+            document.getElementById('budgetStatus').textContent = budgetStatus;
+            document.getElementById('budgetStatus').className = 'kpi-change ' + budgetClass;
+
+            let utilizationStatus = 'Normal';
+            if (utilization > 90) utilizationStatus = '🔴 Kritisch';
+            else if (utilization > 75) utilizationStatus = '🟡 Erhöht';
+            else utilizationStatus = '🟢 Normal';
+            document.getElementById('utilizationStatus').textContent = utilizationStatus;
+        }
+
+        function updateBudgetDisplay() {
+            const budget = dashboardData.projectData.budget;
+            const totalOffers = dashboardData.offers.reduce((sum, o) => sum + o.value, 0);
+            const available = budget - totalOffers;
+            const utilization = budget > 0 ? Math.round((totalOffers / budget) * 100) : 0;
+
+            document.getElementById('budgetTotal').textContent = budget.toLocaleString('de-DE', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+            document.getElementById('offersTotal').textContent = totalOffers.toLocaleString('de-DE', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+            document.getElementById('budgetAvailable').textContent = available.toLocaleString('de-DE', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+
+            const progressBar = document.getElementById('budgetProgressBar');
+            progressBar.style.width = utilization + '%';
+            progressBar.textContent = utilization + '%';
+            progressBar.className = 'progress-fill';
+            if (utilization > 90) progressBar.classList.add('danger');
+            else if (utilization > 75) progressBar.classList.add('warning');
+        }
+
+        function updateMilestonesTable() {
+            const table = document.getElementById('milestonesTable');
+            const milestones = [
+                { name: 'Projektstart', date: dashboardData.projectData.startDate, status: 'Geplant' },
+                { name: 'Ausschreibung', date: dashboardData.projectData.startDate ? new Date(new Date(dashboardData.projectData.startDate).getTime() + 7*24*60*60*1000).toISOString().split('T')[0] : '', status: 'Geplant' },
+                { name: 'Angebotseingang', date: dashboardData.projectData.startDate ? new Date(new Date(dashboardData.projectData.startDate).getTime() + 14*24*60*60*1000).toISOString().split('T')[0] : '', status: 'Geplant' },
+                { name: 'Projektende', date: dashboardData.projectData.endDate, status: 'Geplant' }
+            ];
+
+            if (milestones.every(m => !m.date)) {
+                table.innerHTML = '<tr><td colspan="3" style="text-align: center; color: #999;">Keine Meilensteine erfasst</td></tr>';
+                return;
+            }
+
+            table.innerHTML = milestones.filter(m => m.date).map(m => `
+                <tr>
+                    <td>${m.name}</td>
+                    <td>${new Date(m.date).toLocaleDateString('de-DE')}</td>
+                    <td><span class="card-status status-blue">${m.status}</span></td>
+                </tr>
+            `).join('');
+        }
+
+        // ==================== CHARTS ====================
+        let charts = {};
+
+        function initializeCharts() {
+            // Chart defaults
+            Chart.defaults.font.family = "'Segoe UI', Tahoma, Geneva, Verdana, sans-serif";
+            Chart.defaults.color = '#666';
+        }
+
+        function updateCharts() {
+            updateOfferStatusChart();
+            updateBudgetChart();
+            updateCostBreakdownChart();
+            updateProgressChart();
+            updateTimelineChart();
+        }
+
+        function updateOfferStatusChart() {
+            const ctx = document.getElementById('offerStatusChart')?.getContext('2d');
+            if (!ctx) return;
+
+            const statusCounts = {
+                'Anfrage': 0,
+                'Angebot erhalten': 0,
+                'Bearbeitung': 0,
+                'Genehmigt': 0,
+                'Beauftragt': 0,
+                'Abgelehnt': 0
+            };
+
+            dashboardData.offers.forEach(offer => {
+                if (statusCounts.hasOwnProperty(offer.status)) {
+                    statusCounts[offer.status]++;
+                }
+            });
+
+            if (charts.offerStatus) charts.offerStatus.destroy();
+
+            charts.offerStatus = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: Object.keys(statusCounts),
+                    datasets: [{
+                        data: Object.values(statusCounts),
+                        backgroundColor: ['#f39c12', '#3498db', '#e67e22', '#2ecc71', '#27ae60', '#e74c3c']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom' }
+                    }
+                }
+            });
+        }
+
+        function updateBudgetChart() {
+            const ctx = document.getElementById('budgetChart')?.getContext('2d');
+            if (!ctx) return;
+
+            const budget = dashboardData.projectData.budget;
+            const totalOffers = dashboardData.offers.reduce((sum, o) => sum + o.value, 0);
+            const available = budget - totalOffers;
+
+            if (charts.budget) charts.budget.destroy();
+
+            charts.budget = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['Budget', 'Angebote', 'Verfügbar'],
+                    datasets: [{
+                        label: 'Betrag (€)',
+                        data: [budget, totalOffers, available],
+                        backgroundColor: ['#2a5298', '#e67e22', '#2ecc71']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: { beginAtZero: true }
+                    }
+                }
+            });
+        }
+
+        function updateCostBreakdownChart() {
+            const ctx = document.getElementById('costBreakdownChart')?.getContext('2d');
+            if (!ctx) return;
+
+            const totalMaterial = dashboardData.calculations.reduce((sum, c) => sum + c.material, 0);
+            const totalLabor = dashboardData.calculations.reduce((sum, c) => sum + c.labor, 0);
+            const totalOther = dashboardData.calculations.reduce((sum, c) => sum + c.other, 0);
+
+            if (charts.costBreakdown) charts.costBreakdown.destroy();
+
+            charts.costBreakdown = new Chart(ctx, {
+                type: 'pie',
+                data: {
+                    labels: ['Material', 'Arbeit', 'Sonstige'],
+                    datasets: [{
+                        data: [totalMaterial, totalLabor, totalOther],
+                        backgroundColor: ['#3498db', '#e74c3c', '#f39c12']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom' }
+                    }
+                }
+            });
+        }
+
+        function updateProgressChart() {
+            const ctx = document.getElementById('progressChart')?.getContext('2d');
+            if (!ctx) return;
+
+            const statuses = ['Offen', 'In Bearbeitung', 'Zur Überprüfung', 'Abgeschlossen'];
+            const statusCounts = statuses.map(status => 
+                dashboardData.tasks.filter(t => t.status === status).length
+            );
+
+            if (charts.progress) charts.progress.destroy();
+
+            charts.progress = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: statuses,
+                    datasets: [{
+                        label: 'Anzahl Aufgaben',
+                        data: statusCounts,
+                        backgroundColor: '#2a5298'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: { beginAtZero: true }
+                    }
+                }
+            });
+        }
+
+        function updateTimelineChart() {
+            const ctx = document.getElementById('timelineChart')?.getContext('2d');
+            if (!ctx) return;
+
+            const categories = ['Planung', 'Ausschreibung', 'Kalkulation', 'Genehmigung', 'Ausführung'];
+            const taskCounts = categories.map(cat => 
+                dashboardData.tasks.filter(t => t.category === cat).length
+            );
+
+            if (charts.timeline) charts.timeline.destroy();
+
+            charts.timeline = new Chart(ctx, {
+                type: 'radar',
+                data: {
+                    labels: categories,
+                    datasets: [{
+                        label: 'Aufgaben nach Kategorie',
+                        data: taskCounts,
+                        borderColor: '#2a5298',
+                        backgroundColor: 'rgba(42, 82, 152, 0.2)',
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        r: { beginAtZero: true }
+                    }
+                }
+            });
+        }
+
+        // ==================== IMPORT/EXPORT ====================
+        function exportToJSON() {
+            const dataStr = JSON.stringify(dashboardData, null, 2);
+            const dataBlob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(dataBlob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `Projektdashboard_${dashboardData.projectData.projectNumber || 'Export'}_${new Date().toISOString().split('T')[0]}.json`;
+            link.click();
+            showSuccess('JSON exportiert!');
+        }
+
+        function exportToExcel() {
+            const ws = XLSX.utils.json_to_sheet([
+                { Feldname: 'Projektname', Wert: dashboardData.projectData.projectName },
+                { Feldname: 'Projektnummer', Wert: dashboardData.projectData.projectNumber },
+                { Feldname: 'Projektmanager', Wert: dashboardData.projectData.projectManager },
+                { Feldname: 'Budget', Wert: dashboardData.projectData.budget },
+                { Feldname: 'Status', Wert: dashboardData.projectData.projectStatus },
+                { Feldname: '', Wert: '' },
+                { Feldname: 'ANGEBOTE', Wert: '' },
+                ...dashboardData.offers.map(o => ({
+                    Feldname: o.reference,
+                    Wert: o.vendor,
+                    'Betrag €': o.value,
+                    'Status': o.status
+                })),
+                { Feldname: '', Wert: '' },
+                { Feldname: 'KALKULATION', Wert: '' },
+                ...dashboardData.calculations.map(c => ({
+                    Feldname: c.position,
+                    Wert: c.quantity,
+                    'Einheit': c.unit,
+                    'Summe €': c.total
+                })),
+                { Feldname: '', Wert: '' },
+                { Feldname: 'AUFGABEN', Wert: '' },
+                ...dashboardData.tasks.map(t => ({
+                    Feldname: t.title,
+                    Wert: t.owner,
+                    'Status': t.status,
+                    'Fortschritt %': t.progress
+                }))
+            ]);
+
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Dashboard');
+            XLSX.writeFile(wb, `Projektdashboard_${dashboardData.projectData.projectNumber || 'Export'}.xlsx`);
+            showSuccess('Excel exportiert!');
+        }
+
+        function openImportModal() {
+            document.getElementById('importModal').classList.add('active');
+        }
+
+        function closeImportModal() {
+            document.getElementById('importModal').classList.remove('active');
+            document.getElementById('importData').value = '';
+        }
+
+        function importJSON() {
+            try {
+                const importedData = JSON.parse(document.getElementById('importData').value);
+                
+                if (importedData.projectData) dashboardData.projectData = importedData.projectData;
+                if (importedData.offers) dashboardData.offers = importedData.offers;
+                if (importedData.calculations) dashboardData.calculations = importedData.calculations;
+                if (importedData.tasks) dashboardData.tasks = importedData.tasks;
+                if (importedData.tracking) dashboardData.tracking = importedData.tracking;
+
+                saveToLocalStorage();
+                updateAllDisplays();
+                closeImportModal();
+                showSuccess('Daten erfolgreich importiert!');
+            } catch (e) {
+                showError('Fehler beim Import: ' + e.message);
+            }
+        }
+
+        function handleFileImport() {
+            const file = document.getElementById('fileInput').files[0];
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                document.getElementById('importData').value = e.target.result;
+            };
+            reader.readAsText(file);
+        }
+
+        // ==================== UTILITIES ====================
+        function showSuccess(message) {
+            const el = document.getElementById('successMessage');
+            el.textContent = '✓ ' + message;
+            el.classList.add('show');
+            setTimeout(() => el.classList.remove('show'), 3000);
+        }
+
+        function showError(message) {
+            const el = document.getElementById('errorMessage');
+            el.textContent = '✗ ' + message;
+            el.classList.add('show');
+            setTimeout(() => el.classList.remove('show'), 3000);
+        }
+
+        function setTodayDate() {
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('trackDate').value = today;
+            if (!document.getElementById('startDate').value) {
+                document.getElementById('startDate').value = today;
+            }
+        }
+
+        function resetDashboard() {
+            if (confirm('Wirklich alle Daten zurücksetzen? Dies kann nicht rückgängig gemacht werden!')) {
+                localStorage.removeItem('dashboardData');
+                dashboardData = {
+                    projectData: {
+                        projectName: '',
+                        projectNumber: '',
+                        projectManager: '',
+                        client: '',
+                        startDate: '',
+                        endDate: '',
+                        budget: 0,
+                        projectStatus: 'Initialisierung',
+                        projectDescription: '',
+                        lastUpdate: new Date().toISOString()
+                    },
+                    offers: [],
+                    calculations: [],
+                    tasks: [],
+                    tracking: [],
+                    milestones: []
+                };
+                updateAllDisplays();
+                showSuccess('Dashboard zurückgesetzt!');
+            }
+        }
+
+        function generateStatusReport() {
+            const pd = dashboardData.projectData;
+            const report = `
+PROJEKTSTATUSBERICHT
+${'='.repeat(50)}
+Projekt: ${pd.projectName || '-'}
+Projektnummer: ${pd.projectNumber || '-'}
+Projektmanager: ${pd.projectManager || '-'}
+Auftraggeber: ${pd.client || '-'}
+Status: ${pd.projectStatus || '-'}
+
+ZEITPLAN
+${'='.repeat(50)}
+Startdatum: ${pd.startDate ? new Date(pd.startDate).toLocaleDateString('de-DE') : '-'}
+Enddatum (geplant): ${pd.endDate ? new Date(pd.endDate).toLocaleDateString('de-DE') : '-'}
+
+FINANZEN
+${'='.repeat(50)}
+Budget: € ${pd.budget.toLocaleString('de-DE', {minimumFractionDigits: 2, maximumFractionDigits: 2})}
+Angebote gesamt: € ${dashboardData.offers.reduce((sum, o) => sum + o.value, 0).toLocaleString('de-DE', {minimumFractionDigits: 2, maximumFractionDigits: 2})}
+Auslastung: ${pd.budget > 0 ? Math.round((dashboardData.offers.reduce((sum, o) => sum + o.value, 0) / pd.budget) * 100) : 0}%
+
+ANGEBOTE (${dashboardData.offers.length} gesamt)
+${'='.repeat(50)}
+${dashboardData.offers.map(o => `- ${o.reference}: ${o.vendor} | € ${o.value} | ${o.status}`).join('\n')}
+
+AUFGABEN (${dashboardData.tasks.filter(t => t.status !== 'Abgeschlossen').length} offen)
+${'='.repeat(50)}
+${dashboardData.tasks.filter(t => t.status !== 'Abgeschlossen').map(t => `- ${t.title} (${t.owner || 'unzugewiesen'}) | ${t.status} | ${t.progress}%`).join('\n')}
+
+Bericht erstellt: ${new Date().toLocaleDateString('de-DE')} ${new Date().toLocaleTimeString('de-DE')}
+            `;
+
+            const blob = new Blob([report], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `Statusbericht_${pd.projectNumber || 'Projekt'}_${new Date().toISOString().split('T')[0]}.txt`;
+            link.click();
+            showSuccess('Statusbericht generiert!');
+        }
+
+        function printDashboard() {
+            window.print();
+        }
+
+        function editOffer(id) {
+            const offer = dashboardData.offers.find(o => o.id === id);
+            if (offer) {
+                document.getElementById('offerRef').value = offer.reference;
+                document.getElementById('offerVendor').value = offer.vendor;
+                document.getElementById('offerCategory').value = offer.category;
+                document.getElementById('offerValue').value = offer.value;
+                document.getElementById('offerRequestDate').value = offer.requestDate;
+                document.getElementById('offerDate').value = offer.offerDate;
+                document.getElementById('offerStatus').value = offer.status;
+                document.getElementById('offerPriority').value = offer.priority;
+                document.getElementById('offerNotes').value = offer.notes;
+                deleteOffer(id);
+                document.querySelector('[onclick="switchTab(\'offers\')"]').click();
+            }
+        }
+
+        function editTask(id) {
+            const task = dashboardData.tasks.find(t => t.id === id);
+            if (task) {
+                document.getElementById('taskTitle').value = task.title;
+                document.getElementById('taskOwner').value = task.owner;
+                document.getElementById('taskDueDate').value = task.dueDate;
+                document.getElementById('taskPriority').value = task.priority;
+                document.getElementById('taskStatus').value = task.status;
+                document.getElementById('taskProgress').value = task.progress;
+                document.getElementById('taskCategory').value = task.category;
+                document.getElementById('taskDescription').value = task.description;
+                deleteTask(id);
+                document.querySelector('[onclick="switchTab(\'tasks\')"]').click();
+            }
+        }
+
+        // Initial update
+        window.addEventListener('load', function() {
+            updateAllDisplays();
+            updateCharts();
+        });
+    </script>
+</body>
+</html>
